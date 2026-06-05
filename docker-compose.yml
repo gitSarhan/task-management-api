@@ -1,0 +1,36 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: task-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: task-api
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: task_management
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-please-32chars-min}
+      JWT_ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      RATE_LIMIT_DEFAULT: 100/minute
+      RATE_LIMIT_AUTH: 10/minute
+      DEBUG: "false"
+
+volumes:
+  mongo_data:
